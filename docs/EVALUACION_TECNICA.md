@@ -36,6 +36,11 @@ Wilcoxon de rangos con signo, biserial de rangos, IC 95 % bootstrap por
 historia (2000 réplicas) y Holm sobre las 7 pruebas. C2 en las historias que
 Vera bloqueó se describe sin prueba.
 
+Corrección v1.2.1: antes de validar los casos manuales se reconstruye la
+cabecera `Scenario: <título>` que Xray guarda aparte (110 de 115 casos no la
+tenían en la exportación). Los resultados de la v1.2.0 quedan archivados como
+resultado original.
+
 No hay participantes humanos: el dictamen 00220-2026/CEI-EIS cubre el uso de
 los registros. El corpus y los escenarios no se publican; se publica
 `metricas_por_historia.csv`, que no contiene texto.

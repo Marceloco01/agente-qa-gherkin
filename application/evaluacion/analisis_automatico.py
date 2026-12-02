@@ -89,9 +89,20 @@ def analizar_automatico(ruta_registro: Path, casos_manuales: Path | None = None,
         validez = lambda g: es_valido(g, parser)  # noqa: E731
 
     manuales: dict[str, list[str]] = {}
+    manuales_para_validez: list[str] = []
+    cabeceras_reconstruidas = 0
     if casos_manuales is not None:
         from application.evaluacion.corpus import leer_casos_manuales
-        manuales = {k: [c.gherkin for c in v] for k, v in leer_casos_manuales(casos_manuales).items()}
+        from application.evaluacion.gherkin_validez import armar_caso_manual
+        leidos = leer_casos_manuales(casos_manuales)
+        # El solapamiento léxico usa los pasos tal como están en Xray (sin cambios desde v1.2.0).
+        manuales = {k: [c.gherkin for c in v] for k, v in leidos.items()}
+        # La validez reconstruye la cabecera "Scenario: <título>" que Xray guarda aparte (v1.2.1).
+        for v in leidos.values():
+            for c in v:
+                texto, rec = armar_caso_manual(c.titulo, c.gherkin)
+                manuales_para_validez.append(texto)
+                cabeceras_reconstruidas += rec
 
     cifras: dict = {
         "hash_registro": reg.hash_final(ruta_registro),
@@ -179,11 +190,12 @@ def analizar_automatico(ruta_registro: Path, casos_manuales: Path | None = None,
             "solapamiento_por_historia": _resumen(g.solapamiento.tolist()) if manuales else None,
         }
     if manuales:
-        val_m = [bool(validez(t)[0]) for v in manuales.values() for t in v]
+        val_m = [bool(validez(t)[0]) for t in manuales_para_validez]
         por_cfg["M"] = {
             "escenarios": len(val_m),
             "escenarios_por_historia": _resumen([len(manuales.get(h, [])) for h in historias]),
             "validos": int(sum(val_m)), "validez_global": _p(np.mean(val_m)) if val_m else None,
+            "cabeceras_reconstruidas": int(cabeceras_reconstruidas),
         }
     cifras["por_configuracion"] = por_cfg
 
@@ -303,6 +315,11 @@ def tablas_markdown(c: dict) -> str:
          lambda v: "n/a" if v["marcados_global"] is None else f"{100 * v['marcados_global']:.1f}")
     fila("Verification not available (n)", lambda v: str(v["verificaciones_no_disponibles"]))
     fila("Lexical overlap with manual cases", lambda v: _r(v.get("solapamiento_por_historia")))
+    if m.get("cabeceras_reconstruidas") is not None:
+        L.append("")
+        L.append(f"Casos manuales: {m['cabeceras_reconstruidas']} de {m['escenarios']} sin cabecera Scenario; "
+                 "se reconstruyó con su título original antes de validarlos (v1.2.1).")
+        L.append("")
     e = c["estabilidad"]
     L.append("| Stability: SD of scenario count | " + " | ".join(_r(e[k]["de_n_escenarios"]) for k in CONFIGS) + " | n/a |")
     L.append("| Stability: mean pairwise Jaccard | " + " | ".join(_r(e[k]["jaccard"]) for k in CONFIGS) + " | n/a |")

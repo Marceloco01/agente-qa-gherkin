@@ -114,3 +114,32 @@ def test_exportar_ejemplo(tmp_path):
     reg.agregar(ruta, EjecutarCorrida(LLMFake(), VSFake()).ejecutar(h, Configuracion.C0, 1, {"SINTETICA-1"}))
     md = mod.exportar(csv_h, ruta, validez=_validez_fake)
     assert "Bloqueo temporal" in md and "```gherkin" in md and "Valid Gherkin: True" in md
+
+
+def test_armar_caso_manual_reconstruye_cabecera():
+    from application.evaluacion.gherkin_validez import armar_caso_manual
+    t, rec = armar_caso_manual("Login correcto", "Given a\nWhen b\nThen c")
+    assert rec and t.startswith("Scenario: Login correcto\n  Given a")
+    t, rec = armar_caso_manual("Ingreso", "Dado a\nCuando b\nEntonces c")
+    assert rec and t.startswith("Escenario: Ingreso")
+    t, rec = armar_caso_manual("x", "Scenario: ya tiene\n  Given a\n  Then b")
+    assert not rec and t.startswith("Scenario: ya tiene")
+    t, rec = armar_caso_manual("x", "Scenario Outline: tabla\n  Given <a>\n  Examples:\n    | a |\n    | 1 |")
+    assert not rec
+
+
+def test_validez_manual_usa_cabecera_reconstruida(tmp_path):
+    ruta = tmp_path / "casos_manuales.csv"
+    with ruta.open("w", encoding="utf-8", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["codigo_historia", "n", "titulo", "gherkin"])
+        for h in HISTORIAS:
+            w.writerow([h.codigo, 1, "sin cabecera", "Given a\nWhen b\nThen c"])
+            w.writerow([h.codigo, 2, "con cabecera", "Scenario: x\n  Given a\n  Then c"])
+
+    def validez(g):  # exige cabecera, como el parser oficial
+        ok = ("Scenario:" in g or "Escenario:" in g) and "Given" in g
+        return ok, ""
+    cifras, _ = analizar_automatico(_registro(tmp_path), ruta, validez=validez, reps=100)
+    m = cifras["por_configuracion"]["M"]
+    assert m["validez_global"] == 1.0 and m["cabeceras_reconstruidas"] == len(HISTORIAS)

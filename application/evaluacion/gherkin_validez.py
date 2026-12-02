@@ -59,3 +59,25 @@ def es_valido(escenario: str, parser=None) -> tuple[bool, str]:
     if not hijos or pasos == 0:
         return False, "sin escenario o sin pasos"
     return True, ""
+
+
+_CABECERA = re.compile(
+    r"^\s*(Scenario Outline|Scenario Template|Scenario|Example|Esquema del escenario|Escenario|Ejemplo)\s*:",
+    re.IGNORECASE | re.MULTILINE)
+_PASO_ES = re.compile(r"^\s*(Dado|Dada|Dados|Dadas|Cuando|Entonces)\b", re.MULTILINE)
+
+
+def armar_caso_manual(titulo: str, pasos: str) -> tuple[str, bool]:
+    """
+    Xray guarda el título de una prueba Cucumber en un campo aparte y el campo
+    de definición solo con los pasos. Para validar el caso como Gherkin se
+    reconstruye la cabecera con su título original cuando falta. No se cambia
+    ningún paso. Devuelve (texto, si_se_reconstruyo).
+    """
+    texto = (pasos or "").strip("\n")
+    if _CABECERA.search(texto) or _TIENE_FEATURE.match(texto):
+        return texto, False
+    titulo = " ".join((titulo or "").split()) or "caso manual"
+    palabra = "Escenario" if _PASO_ES.search(texto) else "Scenario"
+    cuerpo = "\n".join("  " + l if l.strip() else l for l in texto.splitlines())
+    return f"{palabra}: {titulo}\n{cuerpo}", True

@@ -1,0 +1,51 @@
+# Credenciales reales: nunca se suben
+.env
+
+# Datos del estudio (exportaciones de Jira y Xray, resultados, cachés).
+# Tienen información de la organización y no se publican.
+*.csv
+*.xlsx
+*.xls
+*.docx
+*.bak
+*.cache.json
+descripciones_hu_cache.json
+punto12/
+/seguimiento/
+logs/
+
+# Excepciones: archivos de texto que sí son parte del código
+!requirements.txt
+!requirements-lock.txt
+!docs/plantillas/*.csv
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+
+# Streamlit
+.streamlit/
+
+# Editor / SO
+.vscode/
+.idea/
+.DS_Store
+
+# Evaluación técnica: datos, hojas y claves fuera del repositorio
+datos_evaluacion/
+para_evaluadores/
+resultados/
+*.jsonl
+
+/piloto/
+/ejemplo/
+/experimento_oficial/
+/datos/
+/preparar_datasheet2.py
+*.log
+!docs/ejemplo_sintetico/*.csv

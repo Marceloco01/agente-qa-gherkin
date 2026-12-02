@@ -1,0 +1,23 @@
+# Interfaz y utilidades
+streamlit
+httpx
+python-dotenv
+
+# Proveedor de LLM: inferencia local sobre Ollama
+ollama
+
+# Fase 3: RAG y persistencia
+sqlalchemy
+alembic
+psycopg[binary]
+pgvector
+
+# Procesamiento y reportes
+pandas
+openpyxl
+
+# Evaluación técnica (v1.1.0)
+scipy
+gherkin-official
+pytest
+matplotlib

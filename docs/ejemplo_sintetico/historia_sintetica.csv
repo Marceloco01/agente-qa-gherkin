@@ -1,0 +1,9 @@
+codigo_historia,titulo,descripcion
+S01,Bloqueo temporal de tarjeta de débito desde la banca web,"Como cliente de la banca por internet quiero bloquear temporalmente mi tarjeta de débito desde la web para evitar usos no autorizados mientras la busco.
+
+Criterios de aceptación:
+1. El cliente autenticado ve la lista de sus tarjetas de débito activas y puede elegir una para bloquearla temporalmente.
+2. Antes de confirmar, el sistema muestra un mensaje que explica que con la tarjeta bloqueada no se pueden hacer compras ni retiros, y pide confirmación.
+3. Al confirmar, el estado de la tarjeta cambia a ""Bloqueada temporalmente"" y se registra la fecha y hora de la operación.
+4. Una tarjeta bloqueada temporalmente puede desbloquearse desde la misma opción, con la misma confirmación.
+5. Si el servicio de tarjetas no responde, el sistema muestra ""No pudimos completar la operación, inténtelo más tarde"" y la tarjeta mantiene su estado anterior."

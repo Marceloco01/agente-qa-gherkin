@@ -1,0 +1,73 @@
+# Despliegue del agente de QA.
+#
+# Tres servicios. `ollama` no es opcional si se va a usar "Trabajar con IA":
+# los embeddings del RAG corren siempre por Ollama/nomic-embed-text, fijado en
+# adapters/llm/ollama_provider.py y no configurable por entorno. Sin Ollama,
+# la generación de casos falla al buscar casos similares.
+#
+#   docker compose up -d db ollama      # levantar infraestructura
+#   docker compose run --rm app alembic upgrade head
+#   docker compose up -d app
+#
+# La app queda en http://<host>:8501
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-agente_qa}
+      POSTGRES_USER: ${DB_USER:-agente_qa_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?falta DB_PASSWORD en .env}
+    volumes:
+      - datos_db:/var/lib/postgresql/data
+    # Sin `ports:` a propósito: la base no se expone a internet. Se llega a
+    # ella desde la red interna de compose. Para inspeccionarla a mano:
+    #   docker compose exec db psql -U $DB_USER -d $DB_NAME
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-agente_qa_user} -d ${DB_NAME:-agente_qa}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - modelos_ollama:/root/.ollama
+    # Tampoco se expone: solo la app le habla.
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 30s
+
+  app:
+    build: .
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      # Estas tres pisan lo que diga el .env local: adentro de compose los
+      # hosts no son "localhost" sino los nombres de servicio. Es el error
+      # clásico al pasar de local a contenedores.
+      DB_HOST: db
+      DB_PORT: "5432"
+      OLLAMA_HOST: http://ollama:11434
+    ports:
+      - "8501:8501"
+    depends_on:
+      db:
+        condition: service_healthy
+      ollama:
+        condition: service_healthy
+    volumes:
+      # Los CSV del estudio se montan, no se hornean en la imagen: así se
+      # actualizan sin reconstruir, y la imagen no lleva datos de producción.
+      - ./datos:/app/datos:ro
+      - logs_app:/app/logs
+
+volumes:
+  datos_db:
+  modelos_ollama:
+  logs_app:
